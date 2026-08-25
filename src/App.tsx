@@ -45,7 +45,14 @@ function App() {
           </AuthGuard>
         }
       />
-      <Route path="/auth/register" element={<RegisterPage />} />
+      <Route
+        path="/auth/register"
+        element={
+          <AuthGuard requireAuth={false}>
+            <RegisterPage />
+          </AuthGuard>
+        }
+      />
 
       {/* Protected Routes */}
       <Route

@@ -1,4 +1,4 @@
-import type { LoginRequest } from "@/lib/api";
+import type { LoginRequest, RegisterRequest } from "@/lib/api";
 import {
   authService,
   tokenService,
@@ -25,6 +25,7 @@ export const useAuth = () => {
     onSuccess: (data) => {
       if (!data?.access_token || !data?.user) {
         toast.error("Response tidak valid dari server");
+        return;
       }
 
       tokenService.setToken(data.access_token);
@@ -33,6 +34,37 @@ export const useAuth = () => {
       queryClient.setQueryData(["auth", "user"], data.user);
       toast.success("Login berhasil!");
       navigate("/dashboard");
+    },
+    onError: (error: Error) => {
+      const errorMessage = error.message || "Login gagal! Silakan coba lagi.";
+      toast.error(errorMessage);
+
+      tokenService.removeToken();
+      userService.removeUser();
+      queryClient.setQueryData(["auth", "user"], null);
+    },
+  });
+
+  // Register mutation
+  const registerMutation = useMutation({
+    mutationFn: authService.register,
+    onSuccess: (data) => {
+      if (!data?.access_token || !data?.user) {
+        toast.error("Response tidak valid dari server");
+        return;
+      }
+
+      tokenService.setToken(data.access_token);
+      userService.setUser(data.user);
+
+      queryClient.setQueryData(["auth", "user"], data.user);
+      toast.success("Registrasi berhasil! Selamat datang!");
+      navigate("/dashboard");
+    },
+    onError: (error: Error) => {
+      const errorMessage =
+        error.message || "Registrasi gagal! Silakan coba lagi.";
+      toast.error(errorMessage);
     },
   });
 
@@ -62,6 +94,10 @@ export const useAuth = () => {
     logoutMutation.mutate();
   };
 
+  const register = (credentials: RegisterRequest) => {
+    registerMutation.mutate(credentials);
+  };
+
   const isAuthenticated = !!user && !!tokenService.getToken();
 
   return {
@@ -72,5 +108,7 @@ export const useAuth = () => {
     logout,
     isLoggingIn: loginMutation.isPending,
     isLoggingOut: logoutMutation.isPending,
+    register,
+    isRegistering: registerMutation.isPending,
   };
 };
