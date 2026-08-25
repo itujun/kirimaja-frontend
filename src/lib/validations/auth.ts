@@ -11,4 +11,4 @@ export const loginSchema = z.object({
     .min(8, "Password minimal 8 karakter"),
 });
 
-export type LoginSchema = z.infer<typeof loginSchema>;
+export type LoginFormData = z.infer<typeof loginSchema>;
