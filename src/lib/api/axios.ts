@@ -1,26 +1,35 @@
 import axios from "axios";
 import { API_CONFIG } from "./config";
 
+const CSRF_COOKIE_NAME = "XSRF-TOKEN";
+const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
+const UNSAFE_METHODS = new Set(["post", "put", "patch", "delete"]);
+
+// Baca cookie manual (bukan andalkan opsi bawaan axios: xsrfCookieName/
+// xsrfHeaderName) supaya perilakunya eksplisit & tidak tergantung versi
+// axios yang terpasang -- lebih gampang di-debug kalau ada masalah.
+function readCookie(name: string): string | null {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 export const apiClient = axios.create({
   baseURL: API_CONFIG.baseURL,
   timeout: API_CONFIG.timeout,
-  // WAJIB: ini yang memerintahkan browser untuk ikut menyertakan &
-  // menerima cookie pada request ke baseURL (walau beda port/origin
-  // dari frontend). Tanpa ini, cookie httpOnly dari backend TIDAK AKAN
-  // pernah tersimpan, dan tidak akan pernah ikut terkirim.
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Request interceptor yang dulu menyisipkan header
-// `Authorization: Bearer <token>` dari localStorage SUDAH DIHAPUS.
-// Sekarang browser otomatis melampirkan cookie access_token (httpOnly)
-// di setiap request -- kode JS (termasuk axios) tidak pernah, dan tidak
-// perlu, menyentuh token itu sama sekali.
-
-apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => Promise.reject(error),
-);
+apiClient.interceptors.request.use((config) => {
+  const method = config.method?.toLowerCase();
+  if (method && UNSAFE_METHODS.has(method)) {
+    const csrfToken = readCookie(CSRF_COOKIE_NAME);
+    if (csrfToken) {
+      config.headers = config.headers ?? {};
+      config.headers[CSRF_HEADER_NAME] = csrfToken;
+    }
+  }
+  return config;
+});
