@@ -181,7 +181,14 @@ function App() {
         <Route
           path="/shipment-branch"
           element={
-            <AuthGuard requireAuth={true} permission="shipment_branch.input">
+            // FIX: sebelumnya "shipment_branch.input" (underscore, salah key,
+            // dan salah semantik). Untuk MEMBUKA halaman ini seharusnya cukup
+            // permission "read" (selaras dengan endpoint GET yang halaman ini
+            // pakai, dan selaras dengan key yang sudah benar di app-sidebar.tsx).
+            // Permission "shipment-branch.input" tetap dipakai, tapi hanya
+            // membungkus tombol/aksi scan di dalam halaman lewat <PermissionGuard>,
+            // bukan buat menutup akses ke seluruh halaman.
+            <AuthGuard requireAuth={true} permission="shipment-branch.read">
               <ShipmentBranchPage />
             </AuthGuard>
           }
