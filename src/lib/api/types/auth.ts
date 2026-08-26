@@ -11,7 +11,6 @@ export interface User {
   updated_at: string;
 }
 
-// Legacy types for backward compatibility (keeping old structure for compatibility)
 export interface LoginRequest {
   email: string;
   password: string;
@@ -24,10 +23,9 @@ export interface RegisterRequest {
   phone_number: string;
 }
 
+// access_token DIHAPUS dari sini -- backend sekarang mengirim token
+// lewat Set-Cookie (httpOnly), bukan lagi di JSON body.
 export interface LoginResponse {
-  access_token: string;
-  // refresh_token?: string;
-  // expires_in?: number;
   user: {
     id: number;
     name: string;

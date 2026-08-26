@@ -3,83 +3,55 @@ import { apiClient } from "../axios";
 import type { LoginRequest, LoginResponse, RegisterRequest } from "../types";
 import type { AxiosErrorType } from "@/lib/utils/api-error-types";
 
+// Bentuk envelope standar backend-mu: { message, data }
+// (lihat ResponseTransformInterceptor & BaseResponse<T> di backend)
+interface ApiEnvelope<T> {
+  message: string;
+  data: T;
+}
+
+type CurrentUser = LoginResponse["user"];
+
 export const authService = {
-  async login(request: LoginRequest): Promise<LoginResponse> {
+  async login(request: LoginRequest): Promise<CurrentUser> {
     try {
-      const response = await apiClient.post<LoginResponse>(
+      const response = await apiClient.post<ApiEnvelope<CurrentUser>>(
         "/auth/login",
         request,
       );
-      return response.data;
+      return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
-      throw new Error(errorMessage);
+      throw new Error(handleAxiosError(error as AxiosErrorType));
+    }
+  },
+
+  async register(request: RegisterRequest): Promise<CurrentUser> {
+    try {
+      const response = await apiClient.post<ApiEnvelope<CurrentUser>>(
+        "/auth/register",
+        request,
+      );
+      return response.data.data;
+    } catch (error) {
+      throw new Error(handleAxiosError(error as AxiosErrorType));
     }
   },
 
   async logout(): Promise<void> {
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("user");
+    // Cookie httpOnly hanya bisa dihapus oleh SERVER (lewat
+    // Set-Cookie dengan expiry di masa lalu / clearCookie). Menghapus
+    // localStorage saja, seperti implementasi lama, tidak lagi cukup --
+    // sekarang malah tidak ada apapun yang perlu dihapus di localStorage.
+    await apiClient.post("/auth/logout");
   },
 
-  async getCurrentUser(): Promise<LoginResponse["user"]> {
-    const token = localStorage.getItem("access_token");
-    if (!token) {
-      throw new Error("User not authenticated");
-    }
-
-    const user = localStorage.getItem("user");
-    if (!user) {
-      throw new Error("User not found");
-    }
-
-    return JSON.parse(user);
-  },
-
-  async register(request: RegisterRequest): Promise<LoginResponse> {
-    try {
-      const response = await apiClient.post<LoginResponse>(
-        "/auth/register",
-        request,
-      );
-      return response.data;
-    } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
-      throw new Error(errorMessage);
-    }
-  },
-};
-
-export const tokenService = {
-  getToken(): string | null {
-    return localStorage.getItem("access_token");
-  },
-
-  setToken(token: string): void {
-    localStorage.setItem("access_token", token);
-  },
-
-  removeToken(): void {
-    localStorage.removeItem("access_token");
-  },
-
-  isAuthenticated(): boolean {
-    const token = this.getToken();
-    return Boolean(token);
-  },
-};
-
-export const userService = {
-  getUser(): LoginResponse["user"] | null {
-    const user = localStorage.getItem("user");
-    return user ? JSON.parse(user) : null;
-  },
-
-  setUser(user: LoginResponse["user"]): void {
-    localStorage.setItem("user", JSON.stringify(user));
-  },
-
-  removeUser(): void {
-    localStorage.removeItem("user");
+  async getCurrentUser(): Promise<CurrentUser> {
+    // Dulu fungsi ini membaca dari localStorage (sinkron, tidak pernah
+    // gagal). Sekarang WAJIB request asli ke server, karena kita sudah
+    // tidak menyimpan apapun secara persisten di client. Kalau cookie
+    // tidak ada/invalid/expired, backend balas 401 dan promise ini akan
+    // reject -- itu ditangani di use-auth.ts.
+    const response = await apiClient.get<ApiEnvelope<CurrentUser>>("/auth/me");
+    return response.data.data;
   },
 };
