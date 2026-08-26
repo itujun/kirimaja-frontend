@@ -38,6 +38,7 @@ import { PermissionGuard } from "@/components/permission-guard";
 import { updateEmployeeSchema } from "@/lib/validations";
 import {
   useDeleteEmployeeBranch,
+  useEmployees,
   useUpdateEmployeeBranch,
 } from "@/hooks/use-employee";
 import { useAuth } from "@/hooks/use-auth";
@@ -56,7 +57,21 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
   const updateEmployeeMutation = useUpdateEmployeeBranch();
   const deleteEmployeeMutation = useDeleteEmployeeBranch();
   const { user } = useAuth();
-  const { data: branches = [], isLoading: isLoadingBranches } = useBranches();
+  const isAdminBranch = user?.role?.key === "admin-branch";
+  const { data: employees = [] } = useEmployees();
+  const { data: branches = [], isLoading: isLoadingBranches } = useBranches({
+    enabled: !isAdminBranch,
+  });
+
+  const adminEmployee = isAdminBranch
+    ? employees.find((emp) => emp.user_id === user?.id)
+    : null;
+
+  const defaultBranchId = adminEmployee?.branch_id;
+
+  const isEmployeeFromSameBranch = isAdminBranch
+    ? employee.branch_id === defaultBranchId
+    : true;
 
   const form = useForm<typeof updateEmployeeSchema._type>({
     resolver: zodResolver(updateEmployeeSchema),
@@ -64,27 +79,21 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
       name: employee.user?.name || "",
       email: employee.user?.email || "",
       phone_number: employee.user?.phone_number || "",
-      type: employee.type,
-      branch_id: employee.branch_id,
+      type: isAdminBranch ? "courier" : employee.type,
+      branch_id: isAdminBranch ? defaultBranchId : employee.branch_id,
       password: "",
     },
   });
 
   useEffect(() => {
-    if (user?.role?.key === "admin_branch" && branches.length > 0) {
-      // Find the branch that matches the user's branch
-      const userBranch = branches.find(
-        (branch) =>
-          branch.name.toLowerCase().includes(user.name?.toLowerCase() || "") ||
-          branch.address.toLowerCase().includes(user.name?.toLowerCase() || ""),
-      );
-
-      if (userBranch) {
-        form.setValue("branch_id", userBranch.id);
-        form.setValue("type", "courier");
-      }
+    if (
+      isAdminBranch &&
+      defaultBranchId &&
+      defaultBranchId !== form.getValues("branch_id")
+    ) {
+      form.setValue("branch_id", defaultBranchId);
     }
-  }, [user, branches, form]);
+  }, [isAdminBranch, defaultBranchId, form]);
 
   const handleEdit = async (values: z.infer<typeof updateEmployeeSchema>) => {
     try {
@@ -93,10 +102,13 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
         name: values.name,
         email: values.email,
         phone_number: values.phone_number,
-        type: values.type,
-        role_id:
-          values.type === "courier" ? UserRole.COURIER : UserRole.ADMIN_BRANCH,
-        branch_id: values.branch_id,
+        type: isAdminBranch ? "courier" : values.type,
+        role_id: isAdminBranch
+          ? UserRole.COURIER
+          : values.type === "courier"
+            ? UserRole.COURIER
+            : UserRole.ADMIN_BRANCH,
+        branch_id: isAdminBranch ? defaultBranchId! : values.branch_id,
       };
 
       if (values.password && values.password.length > 0) {
@@ -134,6 +146,10 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
       setIsLoading(false);
     }
   };
+
+  if (!isEmployeeFromSameBranch) {
+    return <div className="flex space-x-2">-</div>;
+  }
 
   return (
     <div className="flex space-x-2">
@@ -212,7 +228,7 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
                       <Select
                         onValueChange={field.onChange}
                         value={field.value}
-                        disabled={user?.role?.key === "admin_branch"}
+                        disabled={isAdminBranch}
                       >
                         <FormControl>
                           <SelectTrigger>
@@ -221,44 +237,8 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
                         </FormControl>
                         <SelectContent>
                           <SelectItem value="courier">Kurir</SelectItem>
-                          <SelectItem value="admin">Admin</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="branch_id"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Cabang</FormLabel>
-                      <Select
-                        onValueChange={(value) =>
-                          field.onChange(parseInt(value))
-                        }
-                        value={field.value?.toString()}
-                        defaultValue={field.value?.toString()}
-                        disabled={user?.role?.key === "admin_branch"}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Pilih cabang" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {isLoadingBranches ? (
-                            <SelectItem value="">Memuat cabang...</SelectItem>
-                          ) : (
-                            branches.map((branch) => (
-                              <SelectItem
-                                key={branch.id}
-                                value={branch.id.toString()}
-                              >
-                                {branch.name}
-                              </SelectItem>
-                            ))
+                          {!isAdminBranch && (
+                            <SelectItem value="admin">Admin</SelectItem>
                           )}
                         </SelectContent>
                       </Select>
@@ -266,6 +246,46 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
                     </FormItem>
                   )}
                 />
+                {!isAdminBranch && (
+                  <FormField
+                    control={form.control}
+                    name="branch_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Cabang</FormLabel>
+                        <Select
+                          onValueChange={(value) =>
+                            field.onChange(parseInt(value))
+                          }
+                          value={field.value?.toString()}
+                          defaultValue={field.value?.toString()}
+                          disabled={user?.role?.key === "admin_branch"}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Pilih cabang" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {isLoadingBranches ? (
+                              <SelectItem value="">Memuat cabang...</SelectItem>
+                            ) : (
+                              branches.map((branch) => (
+                                <SelectItem
+                                  key={branch.id}
+                                  value={branch.id.toString()}
+                                >
+                                  {branch.name}
+                                </SelectItem>
+                              ))
+                            )}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
                 <FormField
                   control={form.control}
                   name="password"

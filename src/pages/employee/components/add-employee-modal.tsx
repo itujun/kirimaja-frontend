@@ -33,7 +33,7 @@ import {
   createEmployeeSchema,
   type CreateEmployeeFormData,
 } from "@/lib/validations/employee";
-import { useCreateEmployeeBranch } from "@/hooks/use-employee";
+import { useCreateEmployeeBranch, useEmployees } from "@/hooks/use-employee";
 import { useAuth } from "@/hooks/use-auth";
 import { useBranches } from "@/hooks/use-branch";
 import { UserRole } from "@/lib/api";
@@ -48,7 +48,18 @@ export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
 
   const createEmployeeMutation = useCreateEmployeeBranch();
   const { user } = useAuth();
-  const { data: branches = [], isLoading: isLoadingBranches } = useBranches();
+
+  const isAdminBranch = user?.role?.key === "admin-branch";
+  const { data: employees = [] } = useEmployees();
+  const { data: branches = [], isLoading: isLoadingBranches } = useBranches({
+    enabled: !isAdminBranch,
+  });
+
+  const adminEmployee = isAdminBranch
+    ? employees.find((emp) => emp.user_id === user?.id)
+    : null;
+
+  const defaultBranchId = adminEmployee?.branch_id;
 
   const form = useForm<CreateEmployeeFormData>({
     resolver: zodResolver(createEmployeeSchema),
@@ -56,41 +67,36 @@ export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
       email: "",
       name: "",
       phone_number: "",
-      type: undefined,
-      branch_id: undefined,
-      role_id: undefined,
+      type: isAdminBranch ? "courier" : "admin",
+      branch_id: defaultBranchId || 0, // set to 0 initially if not found
+      role_id: isAdminBranch ? UserRole.COURIER : UserRole.ADMIN_BRANCH,
       password: "",
     },
   });
 
   useEffect(() => {
-    if (user?.role?.key === "admin_branch" && branches.length > 0) {
-      // Find the branch that matches the user's branch
-      const userBranch = branches.find(
-        (branch) =>
-          branch.name.toLowerCase().includes(user.name?.toLowerCase() || "") ||
-          branch.address.toLowerCase().includes(user.name?.toLowerCase() || ""),
-      );
-
-      if (userBranch) {
-        form.setValue("branch_id", userBranch.id);
-        form.setValue("type", "courier");
-        form.setValue("role_id", UserRole.COURIER);
-      }
+    if (
+      isAdminBranch &&
+      defaultBranchId &&
+      defaultBranchId !== form.getValues("branch_id")
+    ) {
+      form.setValue("branch_id", defaultBranchId);
     }
-  }, [user, branches, form]);
+  }, [isAdminBranch, defaultBranchId, form]);
 
   // Update role_id when type changes
   useEffect(() => {
-    const subscription = form.watch((value, { name }) => {
-      if (name === "type" && value.type) {
-        const roleId =
-          value.type === "courier" ? UserRole.COURIER : UserRole.ADMIN_BRANCH;
-        form.setValue("role_id", roleId);
-      }
-    });
-    return () => subscription.unsubscribe();
-  }, [form]);
+    if (!isAdminBranch) {
+      const subscription = form.watch((value, { name }) => {
+        if (name === "type" && value.type) {
+          const roleId =
+            value.type === "courier" ? UserRole.COURIER : UserRole.ADMIN_BRANCH;
+          form.setValue("role_id", roleId);
+        }
+      });
+      return () => subscription.unsubscribe();
+    }
+  }, [form, isAdminBranch]);
 
   async function onSubmit(_values: CreateEmployeeFormData) {
     try {
@@ -180,7 +186,11 @@ export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Tipe Karyawan</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                    disabled={isAdminBranch}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Pilih tipe karyawan" />
@@ -188,41 +198,8 @@ export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="courier">Kurir</SelectItem>
-                      <SelectItem value="admin">Admin</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="branch_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Cabang</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    value={field.value ? field.value.toString() : undefined}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Pilih cabang" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {isLoadingBranches ? (
-                        <SelectItem value="">Memuat cabang...</SelectItem>
-                      ) : (
-                        branches.map((branch) => (
-                          <SelectItem
-                            key={branch.id}
-                            value={branch.id.toString()}
-                          >
-                            {branch.name}
-                          </SelectItem>
-                        ))
+                      {!isAdminBranch && (
+                        <SelectItem value="admin">Admin</SelectItem>
                       )}
                     </SelectContent>
                   </Select>
@@ -230,6 +207,43 @@ export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
                 </FormItem>
               )}
             />
+
+            {!isAdminBranch && (
+              <FormField
+                control={form.control}
+                name="branch_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Cabang</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value ? field.value.toString() : undefined}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Pilih cabang" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {isLoadingBranches ? (
+                          <SelectItem value="">Memuat cabang...</SelectItem>
+                        ) : (
+                          branches.map((branch) => (
+                            <SelectItem
+                              key={branch.id}
+                              value={branch.id.toString()}
+                            >
+                              {branch.name}
+                            </SelectItem>
+                          ))
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}

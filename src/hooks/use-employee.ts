@@ -15,12 +15,13 @@ export const employeeKeys = {
   detail: (id: number) => [...employeeKeys.details(), { id }] as const,
 };
 
-// Get all branches
-export const useEmployees = () => {
+// Get all employees
+export const useEmployees = (options?: { enabled?: boolean }) => {
   return useQuery({
     queryKey: employeeKeys.lists(),
     queryFn: () => employeeService.getAll(),
     staleTime: 5 * 60 * 1000, // 5 minutes
+    enabled: options?.enabled ?? true,
   });
 };
 
