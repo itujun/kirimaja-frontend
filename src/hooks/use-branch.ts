@@ -62,7 +62,7 @@ export const useUpdateBranch = () => {
       data: Partial<CreateBranchRequest>;
     }) => branchService.updateBranch(id, data),
     onSuccess: (updatedBranch) => {
-      toast.success("Branch berhasil ditambahkan!");
+      toast.success("Branch berhasil diperbarui!");
       queryClient.invalidateQueries({ queryKey: branchKeys.lists() });
       queryClient.setQueryData(
         branchKeys.detail(updatedBranch.id),
