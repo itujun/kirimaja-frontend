@@ -1,18 +1,6 @@
 import axios from "axios";
 import { API_CONFIG } from "./config";
 
-const CSRF_COOKIE_NAME = "XSRF-TOKEN";
-const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
-const UNSAFE_METHODS = new Set(["post", "put", "patch", "delete"]);
-
-// Baca cookie manual (bukan andalkan opsi bawaan axios: xsrfCookieName/
-// xsrfHeaderName) supaya perilakunya eksplisit & tidak tergantung versi
-// axios yang terpasang -- lebih gampang di-debug kalau ada masalah.
-function readCookie(name: string): string | null {
-  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
-  return match ? decodeURIComponent(match[1]) : null;
-}
-
 export const apiClient = axios.create({
   baseURL: API_CONFIG.baseURL,
   timeout: API_CONFIG.timeout,
@@ -22,14 +10,51 @@ export const apiClient = axios.create({
   },
 });
 
-apiClient.interceptors.request.use((config) => {
-  const method = config.method?.toLowerCase();
-  if (method && UNSAFE_METHODS.has(method)) {
-    const csrfToken = readCookie(CSRF_COOKIE_NAME);
-    if (csrfToken) {
-      config.headers = config.headers ?? {};
-      config.headers[CSRF_HEADER_NAME] = csrfToken;
+// Cegah beberapa request yang gagal bersamaan (401) memicu banyak
+// panggilan /auth/refresh sekaligus -- semua menunggu SATU promise
+// refresh yang sama, baru masing-masing retry setelah itu selesai.
+let refreshPromise: Promise<void> | null = null;
+
+const PUBLIC_AUTH_PATHS = ["/auth/login", "/auth/register", "/auth/refresh"];
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    const requestUrl: string | undefined = originalRequest?.url;
+
+    const isAuthEndpoint = PUBLIC_AUTH_PATHS.some((path) =>
+      requestUrl?.includes(path),
+    );
+
+    if (
+      error.response?.status === 401 &&
+      !originalRequest?._retry &&
+      !isAuthEndpoint
+    ) {
+      originalRequest._retry = true;
+
+      try {
+        if (!refreshPromise) {
+          refreshPromise = apiClient
+            .post("/auth/refresh")
+            .then(() => undefined)
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
+        await refreshPromise;
+        // Access token baru sudah ter-set sebagai cookie oleh backend --
+        // ulangi request asli yang tadi gagal, sekarang harusnya lolos.
+        return apiClient(originalRequest);
+      } catch {
+        // Refresh token juga sudah invalid/expired -- user memang harus
+        // login ulang. Biarkan error 401 aslinya diteruskan, useAuth akan
+        // menandai isAuthenticated = false.
+        return Promise.reject(error);
+      }
     }
-  }
-  return config;
-});
+
+    return Promise.reject(error);
+  },
+);
