@@ -4,8 +4,6 @@ import { columns } from "./components/datatable/columns";
 import { AddEmployeeModal } from "./components/add-employee-modal";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
-import { employees } from "@/data/employee";
-import { Toaster } from "react-hot-toast";
 import { useMeta, META_DATA } from "@/hooks/use-meta";
 import { useEmployees } from "@/hooks/use-employee";
 import { PermissionGuard } from "@/components";

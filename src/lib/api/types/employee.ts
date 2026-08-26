@@ -3,6 +3,13 @@
 import type { User } from "./auth";
 import type { Branch } from "./branch";
 
+export const UserRole = {
+  SUPER_ADMIN: 1,
+  CUSTOMER: 2,
+  COURIER: 3,
+  ADMIN_BRANCH: 4,
+} as const;
+
 export interface Employee {
   id: number;
   user_id: number;
