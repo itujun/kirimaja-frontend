@@ -1,4 +1,3 @@
-import type { AxiosErrorType } from "@/lib/utils/api-error-types";
 import { apiClient } from "../axios";
 import type {
   Role,
@@ -14,7 +13,7 @@ export const roleService = {
       const response = await apiClient.get<RoleResponse>("/roles");
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },
@@ -24,7 +23,7 @@ export const roleService = {
       const response = await apiClient.get<SingleRoleResponse>(`roles/${id}`);
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },
@@ -40,7 +39,7 @@ export const roleService = {
       );
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },

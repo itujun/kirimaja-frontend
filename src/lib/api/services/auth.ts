@@ -1,7 +1,6 @@
 import { handleAxiosError } from "@/lib/utils/error-handle";
 import { apiClient } from "../axios";
 import type { LoginRequest, LoginResponse, RegisterRequest } from "../types";
-import type { AxiosErrorType } from "@/lib/utils/api-error-types";
 
 // Bentuk envelope standar backend-mu: { message, data }
 // (lihat ResponseTransformInterceptor & BaseResponse<T> di backend)
@@ -21,7 +20,7 @@ export const authService = {
       );
       return response.data.data;
     } catch (error) {
-      throw new Error(handleAxiosError(error as AxiosErrorType));
+      throw new Error(handleAxiosError(error));
     }
   },
 
@@ -33,7 +32,7 @@ export const authService = {
       );
       return response.data.data;
     } catch (error) {
-      throw new Error(handleAxiosError(error as AxiosErrorType));
+      throw new Error(handleAxiosError(error));
     }
   },
 

@@ -1,4 +1,11 @@
-// Common API error types for axios error handling
+// Bentuk error yang dikirim backend (lihat ExceptionFilter & BaseResponse
+// di backend) -- dipakai untuk narrowing `error.response.data` dari axios.
+//
+// CATATAN: sebelumnya file ini juga mendefinisikan `AxiosErrorType` dan
+// `isAxiosError` sendiri, padahal axios sudah menyediakan keduanya
+// (`AxiosError<T>` dan `isAxiosError()`) secara bawaan. Reinventing ini
+// dihapus -- lihat error-handle.ts yang sekarang pakai `isAxiosError`
+// bawaan axios secara langsung.
 export interface ApiError {
   message: string;
   error?: string;
@@ -8,17 +15,3 @@ export interface ApiError {
     message: string;
   }>;
 }
-
-export interface AxiosErrorType {
-  response?: {
-    data: ApiError;
-    status: number;
-  };
-  code?: string;
-  message?: string;
-}
-
-// Type guard untuk memastikan error adalah axios error
-export const isAxiosError = (error: unknown): error is AxiosErrorType => {
-  return Boolean(error && typeof error === "object" && "response" in error);
-};

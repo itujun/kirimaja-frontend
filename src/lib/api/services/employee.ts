@@ -1,6 +1,5 @@
 import { handleAxiosError } from "@/lib/utils/error-handle";
 import { apiClient } from "../axios";
-import type { AxiosErrorType } from "@/lib/utils/api-error-types";
 import type {
   EmployeeBranch,
   EmployeeBranchRequest,
@@ -17,7 +16,7 @@ export const employeeService = {
         await apiClient.get<EmployeeBranchResponse>("/employee-branches");
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },
@@ -33,7 +32,7 @@ export const employeeService = {
       );
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },
@@ -50,7 +49,7 @@ export const employeeService = {
       );
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },
@@ -60,7 +59,7 @@ export const employeeService = {
     try {
       await apiClient.delete(`/employee-branches/${id}`);
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },

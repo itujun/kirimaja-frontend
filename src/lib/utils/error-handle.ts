@@ -1,4 +1,5 @@
-import type { ApiError, AxiosErrorType } from "./api-error-types";
+import { isAxiosError } from "axios";
+import type { ApiError } from "./api-error-types";
 
 export const handleApiError = (errorData: ApiError): string => {
   // Handle validation errors
@@ -12,32 +13,36 @@ export const handleApiError = (errorData: ApiError): string => {
   return errorData.message || "Terjadi kesalahan. Silakan coba lagi.";
 };
 
-export const parseApiError = async (response: Response): Promise<string> => {
-  try {
-    const userData: ApiError = await response.json();
-    return handleApiError(userData);
-  } catch {
-    // fallback if response cannot in parsed
-    return response.statusText || "Terjadi kesalahan. Silakan coba lagi.";
-  }
-};
+// Dulu fungsi ini menerima parameter ber-tipe `AxiosErrorType`, dan
+// dipanggil lewat blind cast `error as AxiosErrorType` di titik
+// pemakaiannya -- artinya TIDAK ADA pengecekan runtime bahwa `error`
+// benar-benar axios error. Sekarang pakai `isAxiosError` BAWAAN axios
+// sebagai type guard sungguhan: kalau `error` ternyata bukan axios error
+// (misal error JS biasa yang tidak terduga), fungsi ini tidak akan salah
+// asumsi soal shape-nya dan tetap menghasilkan pesan yang wajar.
+export const handleAxiosError = (error: unknown): string => {
+  if (isAxiosError<ApiError>(error)) {
+    if (error.response?.data) {
+      return handleApiError(error.response.data);
+    }
 
-// For axios error handling
-export const handleAxiosError = (error: AxiosErrorType): string => {
-  if (error.response?.data) {
-    const errorData: ApiError = error.response.data;
-    return handleApiError(errorData);
+    // Handle network errors
+    if (error.code === "ECONNABORTED") {
+      return "Request timeout. Silakan coba lagi.";
+    }
+
+    if (error.message === "Network Error") {
+      return "Tidak dapat terhubung ke server. Silakan cek kembali koneksi internet Anda.";
+    }
+
+    return error.message || "Terjadi kesalahan. Silakan coba lagi.";
   }
 
-  // Handle network errors
-  if (error.code === "ECONNABORTED") {
-    return "Request timeout. Silakan coba lagi.";
+  // Bukan axios error sama sekali (misal error JS biasa) -- tetap
+  // berikan pesan yang berguna, bukan fallback generik langsung.
+  if (error instanceof Error) {
+    return error.message;
   }
 
-  if (error.message === "Network Error") {
-    return "Tidak dapat terhubung ke server. Silakan cek kembali koneksi internet Anda.";
-  }
-
-  // Fallback
-  return error.message || "Terjadi kesalahan. Silakan coba lagi.";
+  return "Terjadi kesalahan. Silakan coba lagi.";
 };

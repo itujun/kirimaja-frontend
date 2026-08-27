@@ -6,7 +6,6 @@ import type {
   CreateBranchRequest,
   SingleBranchResponse,
 } from "../types";
-import type { AxiosErrorType } from "@/lib/utils/api-error-types";
 
 export const branchService = {
   // Get All Branches
@@ -15,7 +14,7 @@ export const branchService = {
       const response = await apiClient.get<BranchResponse>("/branches");
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },
@@ -28,7 +27,7 @@ export const branchService = {
       );
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },
@@ -42,7 +41,7 @@ export const branchService = {
       );
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },
@@ -59,7 +58,7 @@ export const branchService = {
       );
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },
@@ -70,7 +69,7 @@ export const branchService = {
       await apiClient.delete(`/branches/${id}`);
       return true;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },

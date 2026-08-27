@@ -1,7 +1,6 @@
 import { handleAxiosError } from "@/lib/utils/error-handle";
 import { apiClient } from "../axios";
 import type { Permission, PermissionResponse } from "../types";
-import type { AxiosErrorType } from "@/lib/utils/api-error-types";
 
 export const permissionService = {
   async getPermissions(): Promise<Permission[]> {
@@ -9,7 +8,7 @@ export const permissionService = {
       const response = await apiClient.get<PermissionResponse>("/permissions");
       return response.data.data;
     } catch (error) {
-      const errorMessage = handleAxiosError(error as AxiosErrorType);
+      const errorMessage = handleAxiosError(error);
       throw new Error(errorMessage);
     }
   },
