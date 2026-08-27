@@ -12,6 +12,7 @@ import {
 import { Input } from "../ui/input";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "../ui/sidebar";
 import { useAuth } from "@/hooks/use-auth";
+import { API_CONFIG } from "@/lib/api/config";
 
 export default function AuthenticatedLayout() {
   const { user, logout, isLoggingOut } = useAuth();
@@ -39,7 +40,11 @@ export default function AuthenticatedLayout() {
                 >
                   <div className="cursor-pointer flex items-center gap-2 pr-2 sm:pr-4 min-w-0">
                     <img
-                      src="/images/vespa-tiger.jpg"
+                      src={
+                        user?.avatar
+                          ? `${API_CONFIG.baseURL}/${user.avatar}`
+                          : "/images/vespa-tiger.jpg"
+                      }
                       alt="User Avatar"
                       className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex-shrink-0"
                     />
