@@ -82,6 +82,7 @@ export default function LoginPage() {
                         <Input
                           {...field}
                           type="email"
+                          autoComplete="email"
                           placeholder="Email"
                           className="h-12 px-4 text-base bg-gray-50 border-gray-200 focus:bg-white focus:border-primary rounded-lg transition-colors"
                         />
@@ -102,6 +103,7 @@ export default function LoginPage() {
                         <Input
                           {...field}
                           type="password"
+                          autoComplete="current-password"
                           placeholder="Password"
                           className="h-12 px-4 text-base bg-gray-50 border-gray-200 focus:bg-white focus:border-primary rounded-lg transition-colors"
                         />

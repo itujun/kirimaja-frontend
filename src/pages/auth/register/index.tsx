@@ -81,6 +81,7 @@ export default function RegisterPage() {
                       </FormLabel>
                       <Input
                         {...field}
+                        autoComplete="name"
                         placeholder="Nama Lengkap"
                         className="h-12 px-4 text-base bg-gray-50 border-gray-200 focus:bg-white focus:border-primary rounded-lg transition-colors"
                       />
@@ -98,6 +99,8 @@ export default function RegisterPage() {
                       </FormLabel>
                       <Input
                         {...field}
+                        type="email"
+                        autoComplete="email"
                         placeholder="Email"
                         className="h-12 px-4 text-base bg-gray-50 border-gray-200 focus:bg-white focus:border-primary rounded-lg transition-colors"
                       />
@@ -115,8 +118,24 @@ export default function RegisterPage() {
                       </FormLabel>
                       <Input
                         {...field}
-                        type="number"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
                         placeholder="No Telepon"
+                        onChange={(e) => {
+                          // Filter real-time: karakter yang tidak termasuk
+                          // charset yang diizinkan (digit, +, -, spasi, kurung)
+                          // langsung di-strip sebelum masuk ke form state --
+                          // bukan cuma divalidasi belakangan saat submit.
+                          // Regex ini SENGAJA sama persis dengan regex di
+                          // registerSchema (lib/validations/auth.ts) -- kalau
+                          // salah satu diubah, yang lain wajib ikut diubah.
+                          const filtered = e.target.value.replace(
+                            /[^0-9+\-\s()]/g,
+                            "",
+                          );
+                          field.onChange(filtered);
+                        }}
                         className="h-12 px-4 text-base bg-gray-50 border-gray-200 focus:bg-white focus:border-primary rounded-lg transition-colors"
                       />
                       <FormMessage className="text-red-500 text-sm" />
@@ -134,6 +153,7 @@ export default function RegisterPage() {
                       <Input
                         {...field}
                         type="password"
+                        autoComplete="new-password"
                         placeholder="Password"
                         className="h-12 px-4 text-base bg-gray-50 border-gray-200 focus:bg-white focus:border-primary rounded-lg transition-colors"
                       />

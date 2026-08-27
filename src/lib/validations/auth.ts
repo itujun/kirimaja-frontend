@@ -24,7 +24,10 @@ export const registerSchema = z.object({
     .string()
     .min(10, "Nomor telepon minimal 10 digit")
     .regex(/^[0-9+\-\s()]+$/, "Format nomor telepon tidak valid"),
-  password: z.string().min(8, "Password minimal 8 karakter"),
+  password: z
+    .string()
+    .min(8, "Password minimal 8 karakter")
+    .max(20, "Password maksimal 20 karakter"),
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;
