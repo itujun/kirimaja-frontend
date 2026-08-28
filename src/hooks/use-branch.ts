@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 
 // Query keys
 export const branchKeys = {
-  all: ["branhces"] as const,
+  all: ["branches"] as const,
   lists: () => [...branchKeys.all, "list"] as const,
   list: (filters: string) => [...branchKeys.lists(), { filters }] as const,
   details: () => [...branchKeys.all, "detail"] as const,

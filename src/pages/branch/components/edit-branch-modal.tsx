@@ -20,7 +20,6 @@ import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
-import toast from "react-hot-toast";
 
 import { branchSchema, type BranchFormData } from "@/lib/validations/branch";
 import type { Branch } from "@/lib/api";
@@ -35,7 +34,6 @@ export function EditBranchModal({
   branch,
   onBranchUpdated,
 }: EditBranchModalProps) {
-  const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
   const updateBranchMutation = useUpdateBranch();
@@ -55,14 +53,14 @@ export function EditBranchModal({
         id: branch.id,
         data: values,
       });
-      toast.success("Branch berhasil diperbarui!");
+      // Toast sukses TIDAK ditampilkan di sini -- useUpdateBranch sudah
+      // menampilkannya di onSuccess. Sama halnya untuk error di bawah:
+      // useUpdateBranch sudah menampilkan toast dengan pesan asli dari
+      // backend (mis. "Nama cabang sudah digunakan").
       setIsOpen(false);
       onBranchUpdated?.();
     } catch (error) {
       console.error("Error updating branch:", error);
-      toast.error("Gagal memperbarui cabang. Silakan coba lagi.");
-    } finally {
-      setIsLoading(false);
     }
   }
 
@@ -138,7 +136,7 @@ export function EditBranchModal({
                 type="button"
                 variant="secondary"
                 onClick={handleCancel}
-                disabled={isLoading}
+                disabled={updateBranchMutation.isPending}
               >
                 Batal
               </Button>

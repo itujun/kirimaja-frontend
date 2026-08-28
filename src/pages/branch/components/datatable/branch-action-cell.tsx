@@ -26,12 +26,17 @@ export function BranchActionCell({
   const deleteBranchMutation = useDeleteBranch();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     try {
-      deleteBranchMutation.mutate(branch.id);
+      await deleteBranchMutation.mutateAsync(branch.id);
       setIsDeleteDialogOpen(false);
       onDataChange?.();
     } catch (error) {
+      // Dialog SENGAJA tidak ditutup di sini -- kalau delete gagal
+      // (mis. 409 Conflict karena cabang masih punya karyawan/riwayat
+      // scan), user tetap melihat dialog konfirmasi dan pesan error
+      // dari toast (dipicu onError di useDeleteBranch), bukan seolah
+      // aksi sudah selesai padahal gagal.
       console.error("Error deleting branch:", error);
     }
   };

@@ -20,7 +20,6 @@ import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
-import toast from "react-hot-toast";
 import { AddSquare } from "iconsax-reactjs";
 import { branchSchema, type BranchFormData } from "@/lib/validations/branch";
 import { useCreateBranch } from "@/hooks/use-branch";
@@ -30,7 +29,6 @@ interface AddBranchModalProps {
 }
 
 export function AddBranchModal({ onBranchAdded }: AddBranchModalProps) {
-  const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
   const createBranchMutation = useCreateBranch();
@@ -51,10 +49,12 @@ export function AddBranchModal({ onBranchAdded }: AddBranchModalProps) {
       form.reset();
       onBranchAdded?.();
     } catch (error) {
+      // Toast error TIDAK ditampilkan di sini -- useCreateBranch sudah
+      // menampilkannya di onError dengan pesan asli dari backend (mis.
+      // "Nama cabang sudah digunakan"). Menampilkan toast lagi di sini
+      // cuma akan bikin user lihat 2 notifikasi sekaligus untuk 1 error
+      // yang sama.
       console.error("Error creating branch:", error);
-      toast.error("Gagal menambahkan cabang. Silakan coba lagi.");
-    } finally {
-      setIsLoading(false);
     }
   }
 
@@ -127,7 +127,7 @@ export function AddBranchModal({ onBranchAdded }: AddBranchModalProps) {
                 type="button"
                 variant="secondary"
                 onClick={handleCancel}
-                disabled={isLoading}
+                disabled={createBranchMutation.isPending}
               >
                 Batal
               </Button>
