@@ -23,7 +23,7 @@ import * as z from "zod";
 import { useState, useEffect } from "react";
 import type { Role } from "@/lib/api/types";
 import { useUpdateRole } from "@/hooks/use-role";
-import { usePermissions } from "@/hooks/use-permissions";
+import { useAllPermissions } from "@/hooks/use-permissions";
 
 const formSchema = z.object({
   name: z.string().min(1, "Nama role harus diisi"),
@@ -39,7 +39,7 @@ export function ActionCell({ role, onDataChange }: ActionCellProps) {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   const updateRoleMutation = useUpdateRole();
-  const { data: permissions } = usePermissions();
+  const { data: permissions } = useAllPermissions();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),

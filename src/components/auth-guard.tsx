@@ -1,6 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { usePermission } from "@/hooks/use-permissions";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
 interface AuthGuardProps {
@@ -22,24 +22,46 @@ export const AuthGuard = ({
   const { hasPermission, hasAnyPermission } = usePermission();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (!isLoadingUser) {
-      if (requireAuth && !isAuthenticated) {
-        navigate("/auth/login");
-      } else if (!requireAuth && isAuthenticated) {
-        navigate("/dashboard");
-      } else if (isAuthenticated && (permission || permissions)) {
-        let hasAccess = false;
-        if (permission) {
-          hasAccess = hasPermission(permission);
-        } else if (permissions) {
-          hasAccess = hasAnyPermission(permissions);
-        }
+  // PENTING: sebelumnya logic "apakah user punya akses" ini DIDUPLIKASI
+  // persis di dua tempat -- sekali di useEffect (buat redirect), sekali
+  // lagi di render body (buat keputusan render null/children). Risikonya:
+  // kalau salah satu diubah tanpa mengubah yang lain, dua tempat ini bisa
+  // menyimpulkan hal yang berbeda untuk kondisi yang sama. Sekarang
+  // dihitung SEKALI di sini lewat useMemo, dipakai bersama oleh keduanya
+  // di bawah -- satu sumber kebenaran untuk satu keputusan.
+  const hasPermissionAccess = useMemo(() => {
+    if (!isAuthenticated) return false;
+    if (!permission && !permissions) return true;
+    if (permission) return hasPermission(permission);
+    if (permissions) return hasAnyPermission(permissions);
+    return true;
+  }, [
+    isAuthenticated,
+    permission,
+    permissions,
+    hasPermission,
+    hasAnyPermission,
+  ]);
 
-        if (!hasAccess) {
-          navigate(redirectTo);
-        }
-      }
+  useEffect(() => {
+    if (isLoadingUser) return;
+
+    if (requireAuth && !isAuthenticated) {
+      navigate("/auth/login");
+      return;
+    }
+
+    if (!requireAuth && isAuthenticated) {
+      navigate("/dashboard");
+      return;
+    }
+
+    if (
+      isAuthenticated &&
+      (permission || permissions) &&
+      !hasPermissionAccess
+    ) {
+      navigate(redirectTo);
     }
   }, [
     isAuthenticated,
@@ -49,8 +71,7 @@ export const AuthGuard = ({
     permission,
     permissions,
     redirectTo,
-    hasPermission,
-    hasAnyPermission,
+    hasPermissionAccess,
   ]);
 
   if (requireAuth && !isAuthenticated) {
@@ -61,17 +82,8 @@ export const AuthGuard = ({
     return null;
   }
 
-  if (isAuthenticated && (permission || permissions)) {
-    let hasAccess = false;
-    if (permission) {
-      hasAccess = hasPermission(permission);
-    } else if (permissions) {
-      hasAccess = hasAnyPermission(permissions);
-    }
-
-    if (!hasAccess) {
-      return null;
-    }
+  if (isAuthenticated && (permission || permissions) && !hasPermissionAccess) {
+    return null;
   }
 
   return <>{children}</>;
