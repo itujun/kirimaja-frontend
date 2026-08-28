@@ -45,4 +45,16 @@ export const shipmentService = {
       throw new Error(errorMessage);
     }
   },
+
+  async downloadPdf(id: number): Promise<Blob> {
+    try {
+      const response = await apiClient.get(`/shipments/${id}/pdf`, {
+        responseType: "blob",
+      });
+      return response.data as Blob;
+    } catch (error) {
+      const errorMessage = handleAxiosError(error);
+      throw new Error(errorMessage);
+    }
+  },
 };
