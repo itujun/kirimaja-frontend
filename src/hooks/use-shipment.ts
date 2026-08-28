@@ -67,3 +67,13 @@ export const useDownloadPdf = () => {
     },
   });
 };
+
+export const useTrackShipment = () => {
+  return useMutation({
+    mutationFn: (trackingNumber: string) =>
+      shipmentService.trackByNumber(trackingNumber),
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+};

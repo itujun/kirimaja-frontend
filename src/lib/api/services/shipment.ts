@@ -57,4 +57,16 @@ export const shipmentService = {
       throw new Error(errorMessage);
     }
   },
+
+  async trackByNumber(trackingNumber: string): Promise<Shipment> {
+    try {
+      const response = await apiClient.get<ShipmentDetailResponse>(
+        `/shipments/track/${trackingNumber}`,
+      );
+      return response.data.data;
+    } catch (error) {
+      const errorMessage = handleAxiosError(error);
+      throw new Error(errorMessage);
+    }
+  },
 };
