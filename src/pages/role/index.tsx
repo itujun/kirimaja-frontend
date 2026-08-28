@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { useMeta, META_DATA } from "@/hooks/use-meta";
 import { useRoles } from "@/hooks/use-role";
-import { PermissionGuard, Skeleton } from "@/components";
+import { Skeleton } from "@/components";
 
 export default function RolePage() {
   // Use custom meta hook
@@ -41,32 +41,28 @@ export default function RolePage() {
   }
 
   return (
-    <>
-      <PermissionGuard permission="permissions.manage">
-        <Page title="Kelola Role 🔐👨‍💼">
-          <Input
-            type="text"
-            placeholder="Cari Role (Nama, Key, Permission)"
-            className="mb-4 w-full max-w-md bg-white"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-          {isLoading ? (
-            <div className="space-y-4">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-            </div>
-          ) : (
-            <DataTable
-              data={filteredRoles || []}
-              columns={columns}
-              title="Daftar Role"
-            />
-          )}
-        </Page>
-      </PermissionGuard>
-    </>
+    <Page title="Kelola Role 🔐👨‍💼">
+      <Input
+        type="text"
+        placeholder="Cari Role (Nama, Key, Permission)"
+        className="mb-4 w-full max-w-md bg-white"
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+      />
+      {isLoading ? (
+        <div className="space-y-4">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      ) : (
+        <DataTable
+          data={filteredRoles || []}
+          columns={columns}
+          title="Daftar Role"
+        />
+      )}
+    </Page>
   );
 }

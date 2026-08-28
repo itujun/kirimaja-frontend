@@ -20,7 +20,7 @@ export const roleService = {
 
   async getRoleById(id: number): Promise<Role> {
     try {
-      const response = await apiClient.get<SingleRoleResponse>(`roles/${id}`);
+      const response = await apiClient.get<SingleRoleResponse>(`/roles/${id}`);
       return response.data.data;
     } catch (error) {
       const errorMessage = handleAxiosError(error);
@@ -34,7 +34,7 @@ export const roleService = {
   ): Promise<Role> {
     try {
       const response = await apiClient.patch<SingleRoleResponse>(
-        `roles/${id}`,
+        `/roles/${id}`,
         data,
       );
       return response.data.data;

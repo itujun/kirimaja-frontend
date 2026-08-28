@@ -1,12 +1,15 @@
 // Role and Permission related types
 
+// NOTE: Backend (RoleResponse.fromEntity, auth-login.response.ts) hanya
+// meng-@Expose() field id/name/key/resource(/permissions) -- created_at dan
+// updated_at TIDAK PERNAH dikirim untuk Role maupun Permission. Sengaja
+// tidak dideklarasikan di sini supaya tipe ini jujur sesuai kontrak nyata
+// backend, bukan sesuai skema Prisma.
 export interface Permission {
   id: number;
   name: string;
   key: string;
   resource: string;
-  created_at: string;
-  updated_at: string;
 }
 
 export interface Role {
@@ -14,8 +17,6 @@ export interface Role {
   name: string;
   key: string;
   permissions: Permission[];
-  created_at: string;
-  updated_at: string;
 }
 
 export interface RoleResponse {
