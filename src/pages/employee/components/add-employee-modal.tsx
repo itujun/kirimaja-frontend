@@ -27,7 +27,6 @@ import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useEffect, useState } from "react";
-import toast from "react-hot-toast";
 import { AddSquare } from "iconsax-reactjs";
 import {
   createEmployeeSchema,
@@ -36,14 +35,12 @@ import {
 import { useCreateEmployeeBranch, useEmployees } from "@/hooks/use-employee";
 import { useAuth } from "@/hooks/use-auth";
 import { useBranches } from "@/hooks/use-branch";
-import { UserRole } from "@/lib/api";
 
 interface AddEmployeeModalProps {
   onEmployeeAdded?: () => void;
 }
 
 export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
-  const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
 
   const createEmployeeMutation = useCreateEmployeeBranch();
@@ -69,7 +66,6 @@ export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
       phone_number: "",
       type: isAdminBranch ? "courier" : "admin",
       branch_id: defaultBranchId || 0, // set to 0 initially if not found
-      role_id: isAdminBranch ? UserRole.COURIER : UserRole.ADMIN_BRANCH,
       password: "",
     },
   });
@@ -84,19 +80,11 @@ export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
     }
   }, [isAdminBranch, defaultBranchId, form]);
 
-  // Update role_id when type changes
-  useEffect(() => {
-    if (!isAdminBranch) {
-      const subscription = form.watch((value, { name }) => {
-        if (name === "type" && value.type) {
-          const roleId =
-            value.type === "courier" ? UserRole.COURIER : UserRole.ADMIN_BRANCH;
-          form.setValue("role_id", roleId);
-        }
-      });
-      return () => subscription.unsubscribe();
-    }
-  }, [form, isAdminBranch]);
+  // Catatan: role_id TIDAK LAGI ditentukan/dikirim dari frontend sama
+  // sekali -- backend yang menentukannya dari `type` (lihat
+  // resolveRoleIdForType di employee-branches.service.ts). `type` yang
+  // dipilih di form ini sudah cukup; useEffect yang dulu menyinkronkan
+  // role_id secara manual sudah tidak diperlukan lagi.
 
   async function onSubmit(_values: CreateEmployeeFormData) {
     try {
@@ -105,10 +93,11 @@ export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
       form.reset();
       onEmployeeAdded?.();
     } catch (error) {
+      // Toast error TIDAK ditampilkan di sini -- useCreateEmployeeBranch
+      // sudah menampilkannya di onError dengan pesan asli dari backend
+      // (mis. "Admin cabang hanya dapat menambahkan karyawan bertipe
+      // kurir." kalau requester mencoba membuat tipe yang tidak diizinkan).
       console.error("Error creating employee:", error);
-      toast.error("Gagal menambahkan karyawan. Silakan coba lagi.");
-    } finally {
-      setIsLoading(false);
     }
   }
 
@@ -247,18 +236,6 @@ export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
 
             <FormField
               control={form.control}
-              name="role_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Input {...field} type="hidden" value={field.value || ""} />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
               name="password"
               render={({ field }) => (
                 <FormItem>
@@ -280,7 +257,7 @@ export function AddEmployeeModal({ onEmployeeAdded }: AddEmployeeModalProps) {
                 type="button"
                 variant="secondary"
                 onClick={handleCancel}
-                disabled={isLoading}
+                disabled={createEmployeeMutation.isPending}
               >
                 Batal
               </Button>

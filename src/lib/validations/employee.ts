@@ -19,7 +19,6 @@ export const createEmployeeSchema = z.object({
     required_error: "Pilih tipe karyawan",
     invalid_type_error: "Tipe karyawan harus courier atau admin",
   }),
-  role_id: z.coerce.number().min(1, "Pilih role"),
   branch_id: z.coerce.number().min(1, "Pilih cabang"),
   password: z
     .string()
@@ -51,7 +50,6 @@ export const updateEmployeeSchema = z.object({
       invalid_type_error: "Tipe karyawan harus courier atau admin",
     })
     .optional(),
-  role_id: z.coerce.number().min(1, "Pilih role").optional(),
   branch_id: z.coerce.number().min(1, "Pilih cabang").optional(),
   password: z
     .string()

@@ -25,7 +25,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  UserRole,
   type EmployeeBranch,
   type UpdateEmployeeBranchRequest,
 } from "@/lib/api";
@@ -33,7 +32,6 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import toast from "react-hot-toast";
 import { PermissionGuard } from "@/components/permission-guard";
 import { updateEmployeeSchema } from "@/lib/validations";
 import {
@@ -52,7 +50,6 @@ interface ActionCellProps {
 export function ActionCell({ employee, onDataChange }: ActionCellProps) {
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
-  const [, setIsLoading] = useState(false);
 
   const updateEmployeeMutation = useUpdateEmployeeBranch();
   const deleteEmployeeMutation = useDeleteEmployeeBranch();
@@ -97,17 +94,11 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
 
   const handleEdit = async (values: z.infer<typeof updateEmployeeSchema>) => {
     try {
-      setIsLoading(true);
       const requestData: UpdateEmployeeBranchRequest = {
         name: values.name,
         email: values.email,
         phone_number: values.phone_number,
         type: isAdminBranch ? "courier" : values.type,
-        role_id: isAdminBranch
-          ? UserRole.COURIER
-          : values.type === "courier"
-            ? UserRole.COURIER
-            : UserRole.ADMIN_BRANCH,
         branch_id: isAdminBranch ? defaultBranchId! : values.branch_id,
       };
 
@@ -120,30 +111,24 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
         data: requestData,
       });
 
-      toast.success("Karyawan berhasil diperbarui!");
       setEditDialogOpen(false);
       onDataChange?.();
     } catch (error) {
+      // Toast error TIDAK ditampilkan di sini -- useUpdateEmployeeBranch
+      // sudah menampilkannya dengan pesan asli dari backend (mis. "Anda
+      // hanya dapat mengelola karyawan di cabang Anda sendiri.").
       console.error("Error updating employee:", error);
-      toast.error("Gagal memperbarui karyawan. Silakan coba lagi.");
-    } finally {
-      setIsLoading(false);
     }
   };
 
   const handleDelete = async () => {
     try {
-      setIsLoading(true);
       await deleteEmployeeMutation.mutateAsync(employee.id);
 
-      toast.success("Karyawan berhasil dihapus!");
       setDeleteDialogOpen(false);
       onDataChange?.();
     } catch (error) {
       console.error("Error deleting employee:", error);
-      toast.error("Gagal menghapus karyawan. Silakan coba lagi.");
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -259,7 +244,7 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
                           }
                           value={field.value?.toString()}
                           defaultValue={field.value?.toString()}
-                          disabled={user?.role?.key === "admin_branch"}
+                          disabled={isAdminBranch}
                         >
                           <FormControl>
                             <SelectTrigger>
@@ -308,6 +293,7 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
                     type="button"
                     variant="secondary"
                     onClick={() => setEditDialogOpen(false)}
+                    disabled={updateEmployeeMutation.isPending}
                   >
                     Batal
                   </Button>
@@ -347,6 +333,7 @@ export function ActionCell({ employee, onDataChange }: ActionCellProps) {
               <Button
                 variant="outline"
                 onClick={() => setDeleteDialogOpen(false)}
+                disabled={deleteEmployeeMutation.isPending}
               >
                 Batal
               </Button>
