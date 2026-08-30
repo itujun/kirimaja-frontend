@@ -6,14 +6,27 @@ import React, { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  updateProfileSchema,
-  type UpdateProfileFormData,
+  changePasswordSchema,
+  profileSchema,
+  type ChangePasswordFormData,
+  type ProfileFormData,
 } from "@/lib/validations/profile";
-import toast from "react-hot-toast";
 import { useMeta, META_DATA } from "@/hooks/use-meta";
-import { useProfile, useUpdateProfileWithAvatar } from "@/hooks/use-profile";
+import {
+  useProfile,
+  useUpdateProfileWithAvatar,
+  useChangePassword,
+} from "@/hooks/use-profile";
+import { useAuth } from "@/hooks/use-auth";
 import { API_CONFIG } from "@/lib/api/config";
 import { Loader2, Save } from "lucide-react";
+import toast from "react-hot-toast";
+
+// Selaras dengan MAX_AVATAR_SIZE_BYTES di backend
+// (profile/constants/avatar.constant.ts). Sebelumnya nilai di sini 5MB
+// -- tidak sinkron dengan batas asli backend (2MB), jadi user bisa lolos
+// cek di frontend tapi tetap ditolak backend tanpa penjelasan yang jelas.
+const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024;
 
 const Index = () => {
   const [selectedAvatar, setSelectedAvatar] = useState<File | null>(null);
@@ -25,20 +38,42 @@ const Index = () => {
 
   const { data: profile, isLoading, error } = useProfile();
   const updateProfileMutation = useUpdateProfileWithAvatar();
+  const changePasswordMutation = useChangePassword();
+  const { logout } = useAuth();
 
-  // React Hook Form setup
+  // Form untuk data profil umum (nama, telepon, avatar). Email SENGAJA
+  // tidak ada di sini -- lihat validations/profile.ts untuk alasannya
+  // (backend tidak menerima email/password lewat endpoint update profil
+  // umum). Ditampilkan sebagai teks read-only saja di bawah, bukan
+  // bagian dari form yang divalidasi/dikirim.
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<UpdateProfileFormData>({
-    resolver: zodResolver(updateProfileSchema),
+  } = useForm<ProfileFormData>({
+    resolver: zodResolver(profileSchema),
     defaultValues: {
       name: "",
-      email: "",
       phone_number: "",
-      password: "",
+    },
+  });
+
+  // Form terpisah untuk ganti password -- endpoint & aturan validasinya
+  // memang beda dari update profil umum (wajib current_password), jadi
+  // dipisah jadi form/state react-hook-form sendiri, bukan digabung ke
+  // form di atas.
+  const {
+    register: registerPassword,
+    handleSubmit: handlePasswordSubmit,
+    reset: resetPasswordForm,
+    formState: { errors: passwordErrors },
+  } = useForm<ChangePasswordFormData>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: {
+      current_password: "",
+      new_password: "",
+      new_password_confirmation: "",
     },
   });
 
@@ -46,15 +81,13 @@ const Index = () => {
   const handleAvatarSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      // Validate file type
       if (!file.type.startsWith("image/")) {
         toast.error("Please select an image file");
         return;
       }
 
-      // Validate file size (e.g., max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Image size should be less than 5MB");
+      if (file.size > MAX_AVATAR_SIZE_BYTES) {
+        toast.error("Ukuran gambar maksimal 2MB");
         return;
       }
 
@@ -82,30 +115,41 @@ const Index = () => {
     if (profile) {
       reset({
         name: profile.name,
-        email: profile.email,
         phone_number: profile.phone_number,
-        password: "",
       });
     }
   }, [profile, reset]);
 
-  const onSubmit = async (data: UpdateProfileFormData) => {
+  const onSubmit = async (data: ProfileFormData) => {
     try {
-      const updateData = {
+      await updateProfileMutation.mutateAsync({
         name: data.name,
         phone_number: data.phone_number,
         avatar: selectedAvatar || undefined,
-        password: data.password || undefined,
-      };
-
-      await updateProfileMutation.mutateAsync(updateData);
-
-      reset({
-        ...data,
-        password: "",
       });
+
+      setSelectedAvatar(null);
+      setAvatarPreview("");
     } catch (error) {
+      // Toast error sudah ditangani di useUpdateProfileWithAvatar.
       console.error("Error updating profile:", error);
+    }
+  };
+
+  const onChangePassword = async (data: ChangePasswordFormData) => {
+    try {
+      await changePasswordMutation.mutateAsync(data);
+      resetPasswordForm();
+      // Backend sudah me-revoke SEMUA refresh token milik user ini
+      // (termasuk sesi yang sedang dipakai request ini sendiri) begitu
+      // password berhasil diganti -- jadi kita logout di sini supaya
+      // client-side state selaras dengan itu, bukan dibiarkan
+      // "kelihatan masih login" padahal refresh token-nya sudah mati.
+      // logout() sendiri yang menampilkan toast & redirect ke /auth/login.
+      logout();
+    } catch (error) {
+      // Toast error sudah ditangani di useChangePassword.
+      console.error("Error changing password:", error);
     }
   };
 
@@ -194,7 +238,10 @@ const Index = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Left Column */}
                 <div className="space-y-6">
-                  {/* Email Field */}
+                  {/* Email Field -- read-only, TIDAK bagian dari form yang
+                      divalidasi/dikirim. Backend tidak menerima perubahan
+                      email lewat endpoint ini, jadi field ini murni
+                      informasional. */}
                   <div>
                     <Label
                       htmlFor="email"
@@ -203,18 +250,13 @@ const Index = () => {
                       Email
                     </Label>
                     <Input
-                      {...register("email")}
                       id="email"
                       type="email"
-                      className="w-full px-4 py-3 border border-gray-200 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent bg-gray-100"
-                      placeholder="superadmin@gmail.com"
+                      value={profile?.email ?? ""}
+                      className="w-full px-4 py-3 border border-gray-200 rounded-md bg-gray-100"
                       disabled
+                      readOnly
                     />
-                    {errors.email && (
-                      <p className="text-sm text-red-600 mt-1">
-                        {errors.email.message}
-                      </p>
-                    )}
                   </div>
                   {/* Name Field */}
                   <div>
@@ -261,28 +303,6 @@ const Index = () => {
                       </p>
                     )}
                   </div>
-
-                  {/* Password Field */}
-                  <div>
-                    <Label
-                      htmlFor="password"
-                      className="text-sm font-medium text-gray-700 mb-2 block"
-                    >
-                      Password Baru
-                    </Label>
-                    <Input
-                      {...register("password")}
-                      id="password"
-                      type="password"
-                      className="w-full px-4 py-3 border border-gray-200 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-                      placeholder="Masukkan password baru (opsional)"
-                    />
-                    {errors.password && (
-                      <p className="text-sm text-red-600 mt-1">
-                        {errors.password.message}
-                      </p>
-                    )}
-                  </div>
                 </div>
               </div>
 
@@ -300,6 +320,106 @@ const Index = () => {
                     <Save className="mr-2 h-4 w-4" />
                   )}
                   Simpan
+                </Button>
+              </div>
+            </form>
+
+            {/* Section terpisah: Ganti Password. Sengaja endpoint & form
+                yang berbeda dari update profil di atas -- backend
+                mewajibkan current_password sebelum mengizinkan password
+                diganti (lihat change-password.dto.ts), supaya sesi yang
+                dicuri (mis. lewat XSS) tidak bisa langsung mengambil alih
+                akun secara permanen tanpa pernah tahu password asli. */}
+            <form
+              className="bg-gray-50 rounded-lg p-6"
+              onSubmit={handlePasswordSubmit(onChangePassword)}
+            >
+              <h2 className="text-lg font-semibold text-gray-800 mb-1">
+                Ganti Password
+              </h2>
+              <p className="text-sm text-gray-500 mb-6">
+                Setelah password berhasil diganti, Anda akan diminta login ulang
+                di perangkat ini maupun perangkat lain.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="md:col-span-2">
+                  <Label
+                    htmlFor="current_password"
+                    className="text-sm font-medium text-gray-700 mb-2 block"
+                  >
+                    Password Saat Ini
+                  </Label>
+                  <Input
+                    {...registerPassword("current_password")}
+                    id="current_password"
+                    type="password"
+                    className="w-full px-4 py-3 border border-gray-200 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                    placeholder="Masukkan password saat ini"
+                  />
+                  {passwordErrors.current_password && (
+                    <p className="text-sm text-red-600 mt-1">
+                      {passwordErrors.current_password.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <Label
+                    htmlFor="new_password"
+                    className="text-sm font-medium text-gray-700 mb-2 block"
+                  >
+                    Password Baru
+                  </Label>
+                  <Input
+                    {...registerPassword("new_password")}
+                    id="new_password"
+                    type="password"
+                    className="w-full px-4 py-3 border border-gray-200 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                    placeholder="Minimal 8 karakter"
+                  />
+                  {passwordErrors.new_password && (
+                    <p className="text-sm text-red-600 mt-1">
+                      {passwordErrors.new_password.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <Label
+                    htmlFor="new_password_confirmation"
+                    className="text-sm font-medium text-gray-700 mb-2 block"
+                  >
+                    Konfirmasi Password Baru
+                  </Label>
+                  <Input
+                    {...registerPassword("new_password_confirmation")}
+                    id="new_password_confirmation"
+                    type="password"
+                    className="w-full px-4 py-3 border border-gray-200 rounded-md focus:ring-2 focus:ring-teal-500 focus:border-transparent"
+                    placeholder="Ulangi password baru"
+                  />
+                  {passwordErrors.new_password_confirmation && (
+                    <p className="text-sm text-red-600 mt-1">
+                      {passwordErrors.new_password_confirmation.message}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-4 mt-8">
+                <Button
+                  type="submit"
+                  variant="darkGreen"
+                  className="py-3"
+                  disabled={changePasswordMutation.isPending}
+                >
+                  {changePasswordMutation.isPending ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="mr-2 h-4 w-4" />
+                  )}
+                  Ganti Password
                 </Button>
               </div>
             </form>
