@@ -8,7 +8,7 @@ import toast from "react-hot-toast";
 
 // Query keys
 export const userAddressKeys = {
-  all: ["employees"] as const,
+  all: ["user-addresses"] as const,
   lists: () => [...userAddressKeys.all, "list"] as const,
   list: (filters: string) => [...userAddressKeys.lists(), { filters }] as const,
   details: () => [...userAddressKeys.all, "detail"] as const,

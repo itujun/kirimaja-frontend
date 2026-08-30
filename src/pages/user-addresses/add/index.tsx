@@ -24,6 +24,10 @@ import { useNavigate } from "react-router-dom";
 import { useCreateUserAddress } from "@/hooks/use-user-address";
 import toast from "react-hot-toast";
 
+// Selaras dengan MAX_ADDRESS_PHOTO_SIZE_BYTES di backend
+// (user-addresses/constants/address-photo.constant.ts).
+const MAX_ADDRESS_PHOTO_SIZE_BYTES = 2 * 1024 * 1024;
+
 export default function AddUserAddressPage() {
   // Use custom meta hook
   useMeta(META_DATA["user-addresses-add"]);
@@ -74,9 +78,9 @@ export default function AddUserAddressPage() {
         return;
       }
 
-      // Validate file size (e.g., max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Ukuran file maksimal 5MB");
+      // Validate file size (2MB, selaras dengan backend)
+      if (file.size > MAX_ADDRESS_PHOTO_SIZE_BYTES) {
+        toast.error("Ukuran file maksimal 2MB");
         return;
       }
 

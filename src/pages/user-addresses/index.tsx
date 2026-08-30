@@ -3,7 +3,6 @@ import { DataTable } from "./components/datatable";
 import { createColumns } from "./components/datatable/columns";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
-import { Toaster } from "react-hot-toast";
 import { Link } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -69,7 +68,6 @@ export default function UserAddressesPage() {
             title="Daftar Alamat"
           />
         )}
-        <Toaster position="top-right" />
       </Page>
     </>
   );

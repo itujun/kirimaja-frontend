@@ -22,9 +22,13 @@ import {
 } from "@/components/ui/breadcrumb";
 import { useMeta, META_DATA } from "@/hooks/use-meta";
 import { Textarea } from "@/components/ui/textarea";
-// Import dummy data
 import { API_CONFIG } from "@/lib/api/config";
 import { useUpdateUserAddress, useUserAddress } from "@/hooks/use-user-address";
+import toast from "react-hot-toast";
+
+// Selaras dengan MAX_ADDRESS_PHOTO_SIZE_BYTES di backend
+// (user-addresses/constants/address-photo.constant.ts).
+const MAX_ADDRESS_PHOTO_SIZE_BYTES = 2 * 1024 * 1024;
 
 const getImageUrl = (photoPath: string) => {
   if (!photoPath) return "";
@@ -38,8 +42,9 @@ export default function EditUserAddressPage() {
   const navigate = useNavigate();
   const { id } = useParams();
   const addressId = parseInt(id!);
+  const isValidAddressId = !Number.isNaN(addressId);
 
-  const { data: address, isLoading } = useUserAddress(addressId);
+  const { data: address, isLoading, error } = useUserAddress(addressId);
   const updateUserAddressMutation = useUpdateUserAddress();
 
   const [, setSelectedPhoto] = useState<File | null>(null);
@@ -80,6 +85,19 @@ export default function EditUserAddressPage() {
   const handlePhotoSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // FIX: sebelumnya halaman ini tidak punya validasi tipe/ukuran
+      // file sama sekali, tidak konsisten dengan halaman Add yang
+      // sudah punya validasi ini.
+      if (!file.type.startsWith("image/")) {
+        toast.error("Harap pilih file gambar");
+        return;
+      }
+
+      if (file.size > MAX_ADDRESS_PHOTO_SIZE_BYTES) {
+        toast.error("Ukuran file maksimal 2MB");
+        return;
+      }
+
       setSelectedPhoto(file);
       setValue("photo", file);
       trigger("photo");
@@ -115,6 +133,31 @@ export default function EditUserAddressPage() {
       },
     );
   };
+
+  if (!isValidAddressId || error) {
+    return (
+      <main className="px-8 py-6">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/user-addresses">
+                Alamat Saya
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator>
+              <Slash size={16} />
+            </BreadcrumbSeparator>
+            <BreadcrumbItem>
+              <BreadcrumbPage>Edit Alamat</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+        <div className="flex items-center justify-center h-64">
+          <p className="text-red-600">Alamat tidak ditemukan.</p>
+        </div>
+      </main>
+    );
+  }
 
   if (isLoading) {
     return (
