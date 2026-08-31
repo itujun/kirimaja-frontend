@@ -1,5 +1,6 @@
 import type { CreateShipmentRequest } from "@/lib/api";
 import { shipmentService } from "@/lib/api/services/shipment";
+import { isPaymentPending } from "@/lib/utils/status-utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
@@ -28,6 +29,17 @@ export const useShipment = (id: number) => {
     queryFn: () => shipmentService.getById(id),
     enabled: !!id,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    // Polling ringan: selama status pembayaran masih pending (user
+    // mungkin sedang menyelesaikan pembayaran di tab invoice Xendit
+    // yang terbuka terpisah), cek ulang tiap 5 detik supaya halaman
+    // pay/detail otomatis update begitu webhook masuk -- tanpa ini
+    // user harus refresh manual. Begitu status sudah final (PAID/
+    // SETTLED/EXPIRED/FAILED/REFUNDED), polling berhenti sendiri.
+    refetchInterval: (query) => {
+      const status = query.state.data?.payment_status;
+      if (!status) return false;
+      return isPaymentPending(status) ? 5000 : false;
+    },
   });
 };
 

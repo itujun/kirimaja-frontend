@@ -131,7 +131,6 @@ export interface Shipment {
     created_at: string;
     updated_at: string;
   };
-  pickup_address?: UserAddress;
   user?: User;
 }
 
@@ -182,45 +181,14 @@ export interface CreateShipmentRequest {
   package_type: string;
   weight: number;
   delivery_type: string;
-  destination_latitude?: number;
-  destination_longitude?: number;
-}
-
-export interface UpdateShipmentRequest {
-  pickup_address_id?: number;
-  delivery_address?: string;
-  sender_name?: string;
-  sender_phone?: string;
-  receiver_name?: string;
-  receiver_phone?: string;
-  package_type?: string;
-  total_weight?: number;
-  shipping_type?: ShippingType;
-  shipment_status?: ShipmentStatusType;
-  payment_status?: PaymentStatusType;
 }
 
 export interface ShipmentResponse {
   data: Shipment[];
   message: string;
-  success: boolean;
 }
 
 export interface ShipmentDetailResponse {
   data: Shipment;
   message: string;
-  success: boolean;
-}
-
-export interface PayShipmentRequest {
-  payment_method?: string;
-}
-
-export interface PayShipmentResponse {
-  data: {
-    shipment: Shipment;
-    invoice_url: string;
-  };
-  message: string;
-  success: boolean;
 }
