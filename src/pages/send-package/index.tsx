@@ -26,10 +26,10 @@ export default function SendPackagePage() {
       shipment.tracking_number
         ?.toLowerCase()
         .includes(searchQuery.toLowerCase()) ||
-      shipment.shipment_detail.package_type
+      shipment.shipment_detail?.package_type
         ?.toLowerCase()
         .includes(searchQuery.toLowerCase()) ||
-      shipment.pickup_address?.address
+      shipment.shipment_detail?.address?.address
         ?.toLowerCase()
         .includes(searchQuery.toLowerCase()) ||
       shipment.shipment_detail?.destination_address

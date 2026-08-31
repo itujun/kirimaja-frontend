@@ -25,6 +25,10 @@ import {
   getStatusBadgeVariant,
   getStatusIcon,
   getStatusLabel,
+  isPaymentPaid,
+  isPaymentPending,
+  getPaymentStatusVariant,
+  getPaymentStatusLabel,
 } from "@/lib/utils/status-utils";
 
 const DetailPage = () => {
@@ -328,8 +332,8 @@ const DetailPage = () => {
             </div>
 
             <div className="flex flex-col gap-4 min-w-0">
-              {/* Download PDF Button only when payment is paid*/}
-              {shipment.payment_status === "PAID" && (
+              {/* Download PDF Button only when payment is paid (PAID atau SETTLED) */}
+              {isPaymentPaid(shipment.payment_status) && (
                 <Button
                   onClick={downloadPdf}
                   disabled={downloadingPdf}
@@ -574,17 +578,22 @@ const DetailPage = () => {
                           <span className="font-medium">Status Pembayaran</span>
                           <Badge
                             variant={
-                              shipment.payment_status === "PAID"
-                                ? "default"
-                                : "secondary"
+                              getPaymentStatusVariant(
+                                shipment.payment_status,
+                              ) as
+                                | "default"
+                                | "destructive"
+                                | "outline"
+                                | "secondary"
+                                | "warning"
                             }
                             className="bg-white text-dark-green flex-shrink-0"
                           >
-                            {shipment.payment_status}
+                            {getPaymentStatusLabel(shipment.payment_status)}
                           </Badge>
                         </div>
                       </div>
-                      {shipment.payment_status === "PENDING" &&
+                      {isPaymentPending(shipment.payment_status) &&
                         shipment.payment?.invoice_url && (
                           <Button
                             onClick={() =>

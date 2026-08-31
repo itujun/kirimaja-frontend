@@ -196,8 +196,9 @@ const DetailPage = () => {
                   <Box size={20} variant="Bold" />
                   <span className="font-semibold">
                     Biaya Berat (
-                    {(shipment.shipment_detail?.weight / 1000).toFixed(1) ||
-                      "0.5"}{" "}
+                    {((shipment.shipment_detail?.weight ?? 500) / 1000).toFixed(
+                      1,
+                    )}{" "}
                     kg)
                   </span>
                 </div>

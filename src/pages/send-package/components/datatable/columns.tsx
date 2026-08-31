@@ -3,43 +3,16 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Shipment } from "@/lib/api/types/shipment";
-import {
-  PaymentStatus,
-  type PaymentStatusType,
-} from "@/lib/api/types/shipment";
+import type { PaymentStatusType } from "@/lib/api/types/shipment";
 import { type ColumnDef } from "@tanstack/react-table";
 import { ArrowUpDown } from "lucide-react";
 import {
   getStatusBadgeVariant,
   getStatusLabel,
+  getPaymentStatusVariant,
+  getPaymentStatusLabel,
 } from "@/lib/utils/status-utils";
 import ActionCell from "./action-cell";
-
-const getPaymentVariant = (status: PaymentStatusType) => {
-  switch (status) {
-    case PaymentStatus.PENDING:
-      return "warning";
-    case PaymentStatus.PAID:
-      return "default";
-    case PaymentStatus.FAILED:
-      return "destructive";
-    default:
-      return "secondary";
-  }
-};
-
-const formatPaymentStatus = (status: PaymentStatusType) => {
-  switch (status) {
-    case PaymentStatus.PENDING:
-      return "Belum Bayar";
-    case PaymentStatus.PAID:
-      return "Sudah Bayar";
-    case PaymentStatus.FAILED:
-      return "Gagal Bayar";
-    default:
-      return status;
-  }
-};
 
 export const useColumns = (
   onDataChange?: () => void,
@@ -129,8 +102,17 @@ export const useColumns = (
       cell: ({ row }) => {
         const status = row.getValue("payment_status") as PaymentStatusType;
         return (
-          <Badge variant={getPaymentVariant(status)}>
-            {formatPaymentStatus(status)}
+          <Badge
+            variant={
+              getPaymentStatusVariant(status) as
+                | "default"
+                | "destructive"
+                | "outline"
+                | "secondary"
+                | "warning"
+            }
+          >
+            {getPaymentStatusLabel(status)}
           </Badge>
         );
       },

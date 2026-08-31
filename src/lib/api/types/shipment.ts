@@ -16,10 +16,22 @@ export const ShipmentStatus = {
   READY_TO_PICKUP_AT_BRANCH: "READY_TO_PICKUP_AT_BRANCH",
 } as const;
 
+// Disamakan dengan backend (src/common/enum/payment-status.enum.ts).
+// Sebelumnya cuma ada PENDING/PAID/FAILED -- 4 nilai lain
+// (UNPAID/SETTLED/EXPIRED/REFUNDED) tidak dikenal frontend sama
+// sekali, jadi kalau backend kirim salah satu dari nilai itu (mis.
+// EXPIRED setelah invoice Xendit kedaluwarsa), badge & label di UI
+// jatuh ke fallback generik: teks mentah "EXPIRED" tanpa terjemahan,
+// warna badge default "secondary" yang tidak menonjol seperti status
+// gagal/kedaluwarsa seharusnya.
 export const PaymentStatus = {
   PENDING: "PENDING",
   PAID: "PAID",
+  UNPAID: "UNPAID",
+  SETTLED: "SETTLED",
+  EXPIRED: "EXPIRED",
   FAILED: "FAILED",
+  REFUNDED: "REFUNDED",
 } as const;
 
 export const ShippingType = {
