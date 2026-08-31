@@ -7,18 +7,12 @@ import {
   Box,
   TruckFast,
   Timer,
-  Location,
   CloseCircle,
-  CallIncoming,
-  CallOutgoing,
-  Gps,
-  Profile2User,
   I3DCubeScan,
-  User,
 } from "iconsax-reactjs";
 import { useState } from "react";
 import { toast, Toaster } from "react-hot-toast";
-import type { Shipment } from "@/lib/api/types/shipment";
+import type { ShipmentTrackingView } from "@/lib/api/types/shipment";
 import { useMeta, META_DATA } from "@/hooks/use-meta";
 import { useTrackShipment } from "@/hooks/use-shipment";
 import {
@@ -31,8 +25,8 @@ const Index = () => {
   // Use custom meta hook
   useMeta(META_DATA["track-package"]);
 
-  const [trackingNumber, setTrackingNumber] = useState("KA240601001");
-  const [shipment, setShipment] = useState<Shipment | null>(null);
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [shipment, setShipment] = useState<ShipmentTrackingView | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
 
@@ -147,7 +141,7 @@ const Index = () => {
                               Jenis Paket
                             </h3>
                             <p className="font-semibold capitalize">
-                              {shipment.shipment_detail?.package_type?.toLowerCase() ||
+                              {shipment.package_type?.toLowerCase() ||
                                 "Tidak tersedia"}
                             </p>
                           </div>
@@ -172,101 +166,6 @@ const Index = () => {
                       >
                         {getStatusLabel(shipment.delivery_status || "pending")}
                       </Badge>
-                    </div>
-
-                    {/* Sender and Recipient Info */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Card className="p-4 rounded-xl">
-                        <h3 className="font-semibold mb-3 text-center">
-                          Pengirim
-                        </h3>
-                        <div className="space-y-3">
-                          <div className="flex items-center gap-3">
-                            <div className="bg-primary p-3 rounded-xl text-white">
-                              <User size={16} variant="Bold" />
-                            </div>
-                            <div>
-                              <p className="font-semibold">
-                                {shipment.shipment_detail?.user?.name ||
-                                  "Tidak tersedia"}
-                              </p>
-                              <p className="text-sm text-secondary">Nama</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <div className="bg-primary p-3 rounded-xl text-white">
-                              <CallOutgoing size={16} variant="Bold" />
-                            </div>
-                            <div>
-                              <p className="font-semibold">
-                                {shipment.shipment_detail?.user?.phone_number ||
-                                  "Tidak tersedia"}
-                              </p>
-                              <p className="text-sm text-secondary">Telepon</p>
-                            </div>
-                          </div>
-                        </div>
-                      </Card>
-
-                      <Card className="p-4 rounded-xl">
-                        <h3 className="font-semibold mb-3 text-center">
-                          Penerima
-                        </h3>
-                        <div className="space-y-3">
-                          <div className="flex items-center gap-3">
-                            <div className="bg-oranye p-3 rounded-xl text-white">
-                              <Profile2User size={16} variant="Bold" />
-                            </div>
-                            <div>
-                              <p className="font-semibold">
-                                {shipment.shipment_detail?.recipient_name ||
-                                  "Tidak tersedia"}
-                              </p>
-                              <p className="text-sm text-secondary">Nama</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <div className="bg-oranye p-3 rounded-xl text-white">
-                              <CallIncoming size={16} variant="Bold" />
-                            </div>
-                            <div>
-                              <p className="font-semibold">
-                                {shipment.shipment_detail?.recipient_phone ||
-                                  "Tidak tersedia"}
-                              </p>
-                              <p className="text-sm text-secondary">Telepon</p>
-                            </div>
-                          </div>
-                        </div>
-                      </Card>
-                    </div>
-
-                    {/* Address Information */}
-                    <div className="space-y-3">
-                      <div className="flex items-start gap-3">
-                        <div className="bg-primary p-3 rounded-xl text-white">
-                          <Gps size={16} variant="Bold" />
-                        </div>
-                        <div className="flex-1">
-                          <h4 className="font-semibold">Alamat Penjemputan</h4>
-                          <p className="text-sm text-secondary">
-                            {shipment.shipment_detail?.address?.address ||
-                              "Tidak tersedia"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3">
-                        <div className="bg-oranye p-3 rounded-xl text-white">
-                          <Location size={16} variant="Bold" />
-                        </div>
-                        <div className="flex-1">
-                          <h4 className="font-semibold">Alamat Tujuan</h4>
-                          <p className="text-sm text-secondary">
-                            {shipment.shipment_detail?.destination_address ||
-                              "Tidak tersedia"}
-                          </p>
-                        </div>
-                      </div>
                     </div>
                   </div>
                 ) : hasSearched ? (
@@ -313,9 +212,9 @@ const Index = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                {shipment?.shipment_history &&
-                shipment.shipment_history.length > 0 ? (
-                  shipment.shipment_history
+                {shipment?.history && shipment.history.length > 0 ? (
+                  shipment.history
+                    .slice()
                     .sort(
                       (a, b) =>
                         new Date(b.created_at).getTime() -
@@ -323,7 +222,7 @@ const Index = () => {
                     )
                     .map((history, index) => (
                       <div
-                        key={history.id}
+                        key={`${history.status}-${history.created_at}`}
                         className="flex items-start gap-3 p-4 border rounded-2xl"
                       >
                         <div

@@ -5,6 +5,8 @@ import type {
   Shipment,
   ShipmentDetailResponse,
   ShipmentResponse,
+  ShipmentTrackingResponse,
+  ShipmentTrackingView,
 } from "../types";
 
 export const shipmentService = {
@@ -58,9 +60,9 @@ export const shipmentService = {
     }
   },
 
-  async trackByNumber(trackingNumber: string): Promise<Shipment> {
+  async trackByNumber(trackingNumber: string): Promise<ShipmentTrackingView> {
     try {
-      const response = await apiClient.get<ShipmentDetailResponse>(
+      const response = await apiClient.get<ShipmentTrackingResponse>(
         `/shipments/track/${trackingNumber}`,
       );
       return response.data.data;

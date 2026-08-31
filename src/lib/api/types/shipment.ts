@@ -89,7 +89,15 @@ export interface Shipment {
     user: User;
     address: UserAddress;
   };
-  shipment_history?: {
+  // PENTING: nama field ini `shipment_histories` (JAMAK), BUKAN
+  // `shipment_history`. Backend meng-include relasi Prisma bernama
+  // `shipmentHistories` (jamak), lalu ResponseTransformInterceptor
+  // meng-convert semua key response ke snake_case pakai
+  // lodash.snakeCase() -- hasilnya tetap jamak: "shipment_histories".
+  // Sebelumnya field ini ditulis singular di sini, jadi kode yang
+  // membaca `shipment.shipment_history` selalu dapat `undefined`
+  // walau histori aslinya ada di database.
+  shipment_histories?: {
     id: number;
     shipment_id: number;
     user_id: number | null;
@@ -113,6 +121,45 @@ export interface Shipment {
   };
   pickup_address?: UserAddress;
   user?: User;
+}
+
+// Tipe khusus untuk response GET /shipments/track/:trackingNumber.
+//
+// PENTING: endpoint ini SENGAJA tidak mengembalikan Shipment penuh.
+// Backend (lihat ShipmentTrackingView di shipments.service.ts) cuma
+// mengirim info status & histori perjalanan -- TIDAK ada data
+// pengirim/penerima/alamat sama sekali, karena endpoint ini bisa
+// diakses siapa pun yang login & tahu nomor resinya (mirip tracking
+// publik JNE/J&T), jadi data sensitif memang tidak boleh ikut
+// terkirim. Bentuknya juga FLAT, tidak nested di dalam
+// `shipment_detail` seperti tipe Shipment biasa.
+//
+// Sebelumnya field GET /track di-type sebagai `Shipment` penuh --
+// akibatnya kode yang baca `shipment.shipment_detail?.user?.name`,
+// `.recipient_name`, `.address?.address`, dsb selalu dapat
+// `undefined` (silent, karena optional chaining), padahal field yang
+// SEBENARNYA dikirim backend (packageType, deliveryType) letaknya
+// flat, bukan nested -- jadi halaman tracking publik hampir semua
+// datanya tidak pernah tampil.
+export interface ShipmentTrackingHistoryEntry {
+  status: string;
+  description: string;
+  created_at: string;
+}
+
+export interface ShipmentTrackingView {
+  tracking_number: string;
+  delivery_status: string;
+  payment_status: string;
+  package_type: string;
+  delivery_type: string;
+  created_at: string;
+  history: ShipmentTrackingHistoryEntry[];
+}
+
+export interface ShipmentTrackingResponse {
+  data: ShipmentTrackingView;
+  message: string;
 }
 
 export interface CreateShipmentRequest {

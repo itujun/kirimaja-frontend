@@ -101,7 +101,7 @@ const DetailPage = () => {
                 </div>
                 <div className="space-y-2">
                   <h2 className="font-semibold">
-                    {shipment.shipment_detail.user.name ||
+                    {shipment.shipment_detail?.user?.name ||
                       "Nama tidak tersedia"}
                   </h2>
                   <p className="text-sm text-secondary">Pengirim</p>
@@ -113,7 +113,7 @@ const DetailPage = () => {
                 </div>
                 <div className="space-y-2">
                   <h2 className="font-semibold">
-                    {shipment.shipment_detail?.address.address ||
+                    {shipment.shipment_detail?.address?.address ||
                       "Alamat tidak tersedia"}
                   </h2>
                   <p className="text-sm text-secondary">Alamat Pengirim</p>
@@ -125,7 +125,7 @@ const DetailPage = () => {
                 </div>
                 <div className="space-y-2">
                   <h2 className="font-semibold">
-                    {shipment.shipment_detail.user?.phone_number ||
+                    {shipment.shipment_detail?.user?.phone_number ||
                       "Nomor tidak tersedia"}
                   </h2>
                   <p className="text-sm text-secondary">

@@ -39,7 +39,6 @@ const DetailPage = () => {
 
   const { data: shipment, isLoading: loading, error } = useShipment(shipmentId);
 
-  console.log(shipment);
   useEffect(() => {
     if (!shipmentId) {
       toast.error("ID pengiriman tidak valid");
@@ -371,9 +370,10 @@ const DetailPage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {shipment.shipment_history &&
-                  shipment.shipment_history.length > 0 ? (
-                    shipment.shipment_history
+                  {shipment.shipment_histories &&
+                  shipment.shipment_histories.length > 0 ? (
+                    shipment.shipment_histories
+                      .slice()
                       .sort(
                         (a, b) =>
                           new Date(b.created_at).getTime() -
@@ -393,7 +393,8 @@ const DetailPage = () => {
                             >
                               {getStatusIcon(history.status)}
                             </div>
-                            {index < shipment.shipment_history!.length - 1 && (
+                            {index <
+                              shipment.shipment_histories!.length - 1 && (
                               <div className="w-0.5 h-8 bg-gray-200 mt-2" />
                             )}
                           </div>
