@@ -62,12 +62,8 @@ export interface ShipmentBranchLog {
     id: number;
     name: string;
     email: string;
-    password: string;
-    avatar?: string | null;
     phone_number: string;
-    role_id: number;
-    created_at: string;
-    updated_at: string;
+    avatar?: string | null;
   };
 }
 

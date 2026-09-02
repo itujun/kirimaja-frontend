@@ -4,7 +4,6 @@ import { DataTable } from "./components/datatable";
 import { columns } from "./components/datatable/columns";
 import { useState, useEffect } from "react";
 import { toast, Toaster } from "react-hot-toast";
-import { type Shipment } from "@/lib/api/types/shipment";
 import { useMeta, META_DATA } from "@/hooks/use-meta";
 import { useHistory } from "@/hooks/use-history";
 import { PermissionGuard } from "@/components";
@@ -13,26 +12,25 @@ export default function HistoryPage() {
   // Use custom meta hook
   useMeta(META_DATA.history);
 
-  const [filteredShipments, setFilteredShipments] = useState<Shipment[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
 
   const { data: shipments = [], error } = useHistory();
 
-  useEffect(() => {
-    const filtered = shipments.filter(
-      (shipment) =>
-        shipment.tracking_number
-          ?.toLowerCase()
-          .includes(searchQuery.toLowerCase()) ||
-        shipment.shipment_detail?.recipient_name
-          ?.toLowerCase()
-          .includes(searchQuery.toLowerCase()) ||
-        shipment.delivery_status
-          ?.toLowerCase()
-          .includes(searchQuery.toLowerCase()),
-    );
-    setFilteredShipments(filtered);
-  }, [searchQuery, shipments]);
+  // Derived value, dihitung ulang tiap render langsung dari shipments +
+  // searchQuery -- tidak perlu state + effect terpisah untuk ini (pola
+  // yang sama seperti delivery/index.tsx).
+  const filteredShipments = shipments.filter(
+    (shipment) =>
+      shipment.tracking_number
+        ?.toLowerCase()
+        .includes(searchQuery.toLowerCase()) ||
+      shipment.shipment_detail?.recipient_name
+        ?.toLowerCase()
+        .includes(searchQuery.toLowerCase()) ||
+      shipment.delivery_status
+        ?.toLowerCase()
+        .includes(searchQuery.toLowerCase()),
+  );
 
   useEffect(() => {
     if (error) {

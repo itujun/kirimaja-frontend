@@ -19,6 +19,7 @@ import {
   useDeliverToCustomer,
   usePickFromBranch,
   usePickShipment,
+  usePickupFromBranch,
   usePickupShipment,
 } from "@/hooks/use-delivery";
 
@@ -31,7 +32,6 @@ function ActionButtons({ shipment, onActionComplete }: ActionButtonsProps) {
   const [isPhotoDialogOpen, setIsPhotoDialogOpen] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [isLoading] = useState(false);
   const [actionType, setActionType] = useState<"pickup" | "deliver">("pickup");
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
@@ -39,8 +39,20 @@ function ActionButtons({ shipment, onActionComplete }: ActionButtonsProps) {
   const pickupShipment = usePickupShipment();
   const deliverToBranch = useDeliverToBranch();
   const pickFromBranch = usePickFromBranch();
-  const pickupFromBranch = usePickFromBranch();
+  const pickupFromBranch = usePickupFromBranch();
   const deliverToCustomer = useDeliverToCustomer();
+
+  // Dipakai khusus untuk disable tombol di dialog upload foto selagi
+  // request sedang berjalan -- sebelumnya dialog ini memakai state lokal
+  // `isLoading` yang di-declare via `useState(false)` dan tidak pernah
+  // di-set jadi true di mana pun, sehingga tombol Batal/Upload selalu
+  // bisa diklik ulang saat upload sedang berlangsung (potensi
+  // double-submit). Di sini dipakai status `isPending` dari React Query
+  // langsung, sesuai actionType yang sedang aktif di dialog.
+  const isPhotoUploading =
+    actionType === "pickup"
+      ? pickupShipment.isPending
+      : deliverToCustomer.isPending;
 
   const handlePhotoSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -303,16 +315,16 @@ function ActionButtons({ shipment, onActionComplete }: ActionButtonsProps) {
                 setSelectedPhoto(null);
                 setPhotoPreview(null);
               }}
-              disabled={isLoading}
+              disabled={isPhotoUploading}
             >
               Batal
             </Button>
             <Button
               variant="darkGreen"
               onClick={handlePhotoUpload}
-              disabled={!selectedPhoto || isLoading}
+              disabled={!selectedPhoto || isPhotoUploading}
             >
-              {isLoading ? "Mengunggah..." : "Upload"}
+              {isPhotoUploading ? "Mengunggah..." : "Upload"}
             </Button>
           </DialogFooter>
         </DialogContent>

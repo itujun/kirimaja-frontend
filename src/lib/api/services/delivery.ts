@@ -24,7 +24,7 @@ export const deliveryService = {
   async pickShipment(trackingNumber: string): Promise<Shipment> {
     try {
       const response = await apiClient.post<ShipmentDetailResponse>(
-        `shipments/courier/pick/${parseInt(trackingNumber)}`,
+        `shipments/courier/pick/${trackingNumber}`,
       );
       return response.data.data;
     } catch (error) {
@@ -40,15 +40,13 @@ export const deliveryService = {
       formData.append("photo", photo);
 
       const response = await apiClient.post<ShipmentDetailResponse>(
-        `shipments/courier/pickup/${
-          (parseInt(trackingNumber),
-          formData,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-            },
-          })
-        }`,
+        `shipments/courier/pickup/${trackingNumber}`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        },
       );
       return response.data.data;
     } catch (error) {
@@ -61,7 +59,7 @@ export const deliveryService = {
   async deliverToBranch(trackingNumber: string): Promise<Shipment> {
     try {
       const response = await apiClient.post<ShipmentDetailResponse>(
-        `shipments/courier/deliver-to-branch/${parseInt(trackingNumber)}`,
+        `shipments/courier/deliver-to-branch/${trackingNumber}`,
       );
       return response.data.data;
     } catch (error) {
@@ -74,7 +72,7 @@ export const deliveryService = {
   async pickShipmentFromBranch(trackingNumber: string): Promise<Shipment> {
     try {
       const response = await apiClient.post<ShipmentDetailResponse>(
-        `shipments/courier/pick-from-branch/${parseInt(trackingNumber)}`,
+        `shipments/courier/pick-shipment-from-branch/${trackingNumber}`,
       );
       return response.data.data;
     } catch (error) {
@@ -87,7 +85,7 @@ export const deliveryService = {
   async pickupShipmentFromBranch(trackingNumber: string): Promise<Shipment> {
     try {
       const response = await apiClient.post<ShipmentDetailResponse>(
-        `shipments/courier/pickup-from-branch/${parseInt(trackingNumber)}`,
+        `shipments/courier/pickup-shipment-from-branch/${trackingNumber}`,
       );
       return response.data.data;
     } catch (error) {
@@ -106,7 +104,7 @@ export const deliveryService = {
       formData.append("photo", photo);
 
       const response = await apiClient.post<ShipmentDetailResponse>(
-        `shipments/courier/deliver-to-customer/${parseInt(trackingNumber)}`,
+        `shipments/courier/deliver-to-customer/${trackingNumber}`,
         formData,
         {
           headers: {

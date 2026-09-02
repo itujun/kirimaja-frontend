@@ -120,9 +120,6 @@ export function BetterScanModal({
       const newLogData = {
         tracking_number: values.tracking_number,
         type: values.type,
-        description: `Paket ${
-          type === "IN" ? "masuk" : "keluar"
-        } dari cabang melalui scan`,
         is_ready_to_pickup: values.is_ready_to_pickup,
       };
 

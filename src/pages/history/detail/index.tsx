@@ -111,6 +111,8 @@ const DetailHistoryPage = () => {
     );
   }
 
+  const status = shipment.delivery_status || "pending";
+
   return (
     <>
       <PermissionGuard permission="history.read">
